@@ -1,32 +1,14 @@
-# vector_db/vector_upserter.py
-
-from typing import List
+from typing import Dict, List
 from qdrant_client.models import PointStruct
+
+from vector_db.collection_manager import COLLECTION_NAME, ensure_collection
 from vector_db.qdrant_client_init import get_qdrant_client
-from app_core.app_logger import get_logger
-
-logger = get_logger("VECTOR_UPSERTER")
 
 
-def upsert_vectors(
-    embeddings,
-    texts: List[str],
-    collection_name: str,
-) -> None:
-    client = get_qdrant_client()
-
-    points = [
-        PointStruct(
-            id=i,
-            vector=embeddings[i].tolist(),
-            payload={"text": texts[i]},
-        )
-        for i in range(len(texts))
-    ]
-
-    client.upsert(
-        collection_name=collection_name,
-        points=points,
-    )
-
-    logger.info("Upserted %d vectors into %s", len(points), collection_name)
+def upsert_vectors(embeddings, records: List[Dict], collection_name: str = COLLECTION_NAME) -> None:
+    if len(embeddings) != len(records):
+        raise ValueError("Embedding and chunk counts must match")
+    ensure_collection(collection_name)
+    points = [PointStruct(id=row["id"], vector=embeddings[i].tolist(), payload={"text": row["text"], "source": row["source"], "page": row["page"]}) for i, row in enumerate(records)]
+    if points:
+        get_qdrant_client().upsert(collection_name=collection_name, points=points, wait=True)

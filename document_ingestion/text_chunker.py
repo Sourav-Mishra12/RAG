@@ -1,49 +1,39 @@
-# document_ingestion/text_chunker.py
+"""Sentence-aware character chunking with source page metadata."""
+import re
+from typing import Dict, List
 
-from typing import List
-
-from app_core.settings import CHUNK_SIZE, CHUNK_OVERLAP
-from app_core.app_logger import get_logger
-
-logger = get_logger("TEXT_CHUNKER")
+from app_core.settings import CHUNK_OVERLAP, CHUNK_SIZE
 
 
 class TextChunker:
-    """
-    Splits text into overlapping chunks.
-    Single Responsibility: raw text -> list of chunks
-    """
-
-    def __init__(
-        self,
-        chunk_size: int = CHUNK_SIZE,
-        chunk_overlap: int = CHUNK_OVERLAP,
-    ):
-        if chunk_overlap >= chunk_size:
-            raise ValueError("chunk_overlap must be smaller than chunk_size")
-
+    def __init__(self, chunk_size: int = CHUNK_SIZE, chunk_overlap: int = CHUNK_OVERLAP):
+        if chunk_size < 100 or chunk_overlap < 0 or chunk_overlap >= chunk_size:
+            raise ValueError("Require chunk_size >= 100 and 0 <= chunk_overlap < chunk_size")
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
 
     def split_text(self, text: str) -> List[str]:
-        """
-        Splits input text into overlapping chunks.
-        """
         if not text or not text.strip():
             raise ValueError("Input text is empty")
+        return [part["text"] for part in self.split_pages([(1, text)])]
 
-        chunks: List[str] = []
-        start = 0
-        text_length = len(text)
-
-        while start < text_length:
-            end = start + self.chunk_size
-            chunk = text[start:end].strip()
-
-            if chunk:
-                chunks.append(chunk)
-
-            start = end - self.chunk_overlap
-
-        logger.info("Text split into %d chunks", len(chunks))
+    def split_pages(self, pages) -> List[Dict]:
+        chunks = []
+        for page_number, text in pages:
+            text = " ".join(text.split())
+            start = 0
+            while start < len(text):
+                end = min(start + self.chunk_size, len(text))
+                if end < len(text):
+                    boundary = max(text.rfind(". ", start, end), text.rfind("? ", start, end), text.rfind("! ", start, end))
+                    if boundary > start + self.chunk_size // 2:
+                        end = boundary + 1
+                fragment = text[start:end].strip()
+                if fragment:
+                    chunks.append({"text": fragment, "page": int(page_number)})
+                if end >= len(text):
+                    break
+                start = max(start + 1, end - self.chunk_overlap)
+        if not chunks:
+            raise ValueError("Input contains no text to chunk")
         return chunks

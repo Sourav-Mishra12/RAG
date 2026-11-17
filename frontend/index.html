@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101311">
+  <title>Papertrail — Business AI Workspace</title>
+  <link rel="stylesheet" href="/assets/styles.css?v=8">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="document-library" aria-label="Document library">
+      <a class="brand" href="/" aria-label="Document Assistant home">
+        <span class="brand-mark">D</span>
+        <span><strong>Papertrail</strong><small>DOCUMENT ASSISTANT</small></span>
+      </a>
+      <div class="side-heading"><span>YOUR LIBRARY</span><span id="doc-count" class="count-pill">0</span></div>
+      <label class="upload-zone" id="drop-zone" for="file-input">
+        <span class="upload-icon" aria-hidden="true">↑</span>
+        <strong>Add documents</strong>
+        <small>Drop PDFs here or browse<br>Up to 40 MB each</small>
+        <input id="file-input" type="file" accept="application/pdf,.pdf" multiple>
+      </label>
+      <div id="upload-status" class="upload-status" role="status" aria-live="polite"></div>
+      <div class="library-label">INDEXED DOCUMENTS</div>
+      <ul id="document-list" class="document-list"><li class="empty-docs">No documents yet</li></ul>
+      <div class="dataset-section">
+        <div class="library-label">SPREADSHEETS</div>
+        <label class="upload-zone dataset-zone" id="dataset-drop-zone" for="dataset-input">
+          <span class="upload-icon" aria-hidden="true">+</span>
+          <strong>Add a spreadsheet</strong>
+          <small>CSV or Excel workbook, up to 20 MB</small>
+          <span class="dataset-privacy">Calculations stay local. Groq receives column names, a few sample values, and results.</span>
+          <input id="dataset-input" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple>
+        </label>
+        <div id="dataset-status" class="upload-status" role="status" aria-live="polite"></div>
+        <ul id="dataset-list" class="document-list"><li class="empty-docs">No spreadsheets yet</li></ul>
+      </div>
+      <div class="sidebar-bottom"><span class="status-dot"></span><span>Hybrid search ready</span><span class="search-badge">BM25 + VECTOR</span></div>
+    </aside>
+    <button id="sidebar-backdrop" class="sidebar-backdrop" type="button" aria-label="Close document library"></button>
+
+    <main class="main-panel">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark">D</span><strong>Papertrail</strong></div>
+        <button id="library-toggle" class="library-toggle" type="button" aria-expanded="false" aria-controls="document-library">Library <span id="mobile-doc-count">0</span></button>
+        <button id="usage-open" class="usage-button" type="button" aria-haspopup="dialog" aria-controls="usage-dialog">
+          <span>GROQ TOKENS TODAY</span><strong id="usage-today">—</strong>
+        </button>
+        <div class="connection"><span class="status-dot"></span><span>Local files · Groq AI</span></div>
+      </header>
+      <section class="conversation" id="conversation">
+        <div class="welcome" id="welcome">
+          <div class="welcome-symbol" aria-hidden="true">✳</div>
+          <p class="eyebrow">YOUR DOCUMENTS, IN CONTEXT</p>
+          <h1>Good questions<br>start with <em>good sources.</em></h1>
+          <p class="welcome-copy">Add your PDFs to the library, then ask a question. Answers are grounded in your documents and linked to the pages they came from.</p>
+          <button id="welcome-upload" class="welcome-upload" type="button">Add your first PDF <span>↑</span></button>
+          <div class="suggestions" aria-label="Example questions">
+            <button type="button" class="suggestion">What are the key policies?</button>
+            <button type="button" class="suggestion">Summarize the main points</button>
+          </div>
+        </div>
+        <div id="messages" class="messages" aria-live="polite"></div>
+      </section>
+      <footer class="composer-wrap">
+        <div class="composer-tools">
+          <div class="mode-selector" role="group" aria-label="Choose assistant mode">
+            <button class="mode-option active" type="button" data-mode="documents" aria-pressed="true">Documents</button>
+            <button class="mode-option" type="button" data-mode="data" aria-pressed="false">Data analyst</button>
+            <button class="mode-option" type="button" data-mode="web" aria-pressed="false">Web research</button>
+          </div>
+          <select id="dataset-select" class="dataset-select" aria-label="Choose spreadsheet" hidden>
+            <option value="">Select a spreadsheet</option>
+          </select>
+          <span id="mode-hint" class="mode-hint">Search your indexed PDFs</span>
+        </div>
+        <form id="chat-form" class="composer">
+          <label for="query" class="sr-only">Ask your documents</label>
+          <textarea id="query" rows="1" placeholder="Ask anything about your documents…" maxlength="4000" required></textarea>
+          <button id="send-button" class="send-button" type="submit" aria-label="Send question"><span>↑</span></button>
+        </form>
+        <div class="composer-hint"><span>Concise, complete answers grounded in your documents</span><span>ENTER TO SEND <kbd>↵</kbd></span></div>
+      </footer>
+      <dialog id="usage-dialog" class="usage-dialog" aria-labelledby="usage-title">
+        <div class="usage-dialog-header">
+          <div><span class="eyebrow">GROQ API USAGE</span><h2 id="usage-title">Token activity</h2></div>
+          <button id="usage-close" class="usage-close" type="button" aria-label="Close usage details">×</button>
+        </div>
+        <div class="usage-metrics">
+          <article><span>All-time tokens</span><strong id="usage-total">—</strong></article>
+          <article><span>Prompt tokens</span><strong id="usage-prompt">—</strong></article>
+          <article><span>Completion tokens</span><strong id="usage-completion">—</strong></article>
+          <article><span>Requests today</span><strong id="usage-requests">—</strong></article>
+        </div>
+        <h3>Tokens by mode</h3>
+        <ul id="usage-modes" class="usage-modes"></ul>
+        <h3>Recent calls</h3>
+        <ul id="usage-recent" class="usage-recent"></ul>
+        <p class="usage-note">Counts are reported by Groq and begin from when usage tracking was added.</p>
+      </dialog>
+    </main>
+  </div>
+  <script src="/assets/app.js?v=8" defer></script>
+</body>
+</html>

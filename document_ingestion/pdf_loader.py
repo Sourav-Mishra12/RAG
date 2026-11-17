@@ -1,68 +1,32 @@
-# document_ingestion/pdf_text_loader.py
+"""PDF text extraction that preserves page boundaries for citations."""
+from pathlib import Path
+from typing import List, Tuple
 
-from typing import List
 from pypdf import PdfReader
-
-from app_core.app_logger import get_logger
-
-logger = get_logger("PDF_LOADER")
 
 
 class PDFTextLoader:
-    """
-    Responsible for loading and extracting text from PDF files.
-    Single Responsibility: PDF -> raw text
-    """
-
     def __init__(self, file_path: str):
         self.file_path = file_path
 
-    def load_text(self) -> str:
-        """
-        Extracts text from all pages of the PDF.
-        Returns combined clean text.
-        """
+    def load_pages(self) -> List[Tuple[int, str]]:
         try:
             reader = PdfReader(self.file_path)
         except Exception as exc:
-            logger.error("Failed to open PDF: %s", exc)
-            raise RuntimeError("Invalid or corrupted PDF file")
+            raise RuntimeError("Could not open this PDF. It may be invalid or encrypted.") from exc
+        pages = []
+        for number, page in enumerate(reader.pages, start=1):
+            text = page.extract_text() or ""
+            text = " ".join(text.replace("\xa0", " ").split())
+            if text:
+                pages.append((number, text))
+        if not pages:
+            raise RuntimeError("No readable text found. Scanned PDFs need OCR before ingestion.")
+        return pages
 
-        extracted_pages: List[str] = []
-
-        for page_number, page in enumerate(reader.pages):
-            try:
-                text = page.extract_text()
-                if text:
-                    cleaned_text = self._clean_text(text)
-                    extracted_pages.append(cleaned_text)
-                else:
-                    logger.warning(
-                        "Empty text on page %d of %s",
-                        page_number,
-                        self.file_path,
-                    )
-            except Exception as exc:
-                logger.warning(
-                    "Failed to extract page %d: %s",
-                    page_number,
-                    exc,
-                )
-
-        if not extracted_pages:
-            raise RuntimeError("No readable text found in PDF")
-
-        full_text = "\n".join(extracted_pages)
-        logger.info("Successfully extracted text from PDF")
-        return full_text
+    def load_text(self) -> str:
+        return "\n".join(text for _, text in self.load_pages())
 
     @staticmethod
-    def _clean_text(text: str) -> str:
-        """
-        Basic cleaning:
-        - Remove extra spaces
-        - Normalize newlines
-        """
-        text = text.replace("\xa0", " ")
-        text = " ".join(text.split())
-        return text
+    def filename(file_path: str) -> str:
+        return Path(file_path).name
